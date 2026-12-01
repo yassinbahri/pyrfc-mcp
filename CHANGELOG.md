@@ -6,6 +6,33 @@ All notable changes will be documented here. This project follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-01
+
+### Added
+
+- A bounded `sap_rfc_health` MCP tool with structured capability flags,
+  latency, and stable redacted failure categories.
+- End-to-end compatibility coverage for both the legacy MCP handshake and the
+  modern `2026-07-28` protocol.
+- Privacy-safe OpenTelemetry spans for RFC calls and transaction control. No
+  exporter is enabled by default.
+- A production deployment and credential-rotation runbook.
+
+### Changed
+
+- MCP and security-sensitive transitive dependencies were refreshed, including
+  MCP 2.3.0.
+- The MCP server now publishes package version, title, description, website,
+  deterministic tool ordering, and structured output schemas.
+- RFC, transaction, ADT fallback, and connectivity diagnostics now emit stable
+  error types/categories instead of raw upstream messages.
+
+### Security
+
+- Provider error text is no longer written to operational logs or connectivity
+  reports, preventing accidental disclosure of SAP host, user, or deployment
+  details.
+
 ## [0.2.0] - 2026-09-24
 
 ### Added

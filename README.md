@@ -1,6 +1,8 @@
 # pyrfc-mcp
 
 [![CI](https://github.com/yassinbahri/pyrfc-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/yassinbahri/pyrfc-mcp/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/pyrfc-mcp.svg?logo=pypi&logoColor=white)](https://pypi.org/project/pyrfc-mcp/)
+[![PyPI downloads](https://img.shields.io/pypi/dm/pyrfc-mcp.svg)](https://pypistats.org/packages/pyrfc-mcp)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
