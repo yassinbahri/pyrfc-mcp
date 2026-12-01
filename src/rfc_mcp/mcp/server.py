@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from importlib.metadata import PackageNotFoundError, version
 
 import anyio
 from mcp.server.mcpserver import MCPServer
@@ -29,6 +30,7 @@ from rfc_mcp.sap.connection import ConnectionManager, ConnectionPool, PooledCall
 
 @dataclass
 class AppContext:
+    settings: AppSettings
     pool: ConnectionManager
     catalog: FunctionCatalog
     invoker: ExecutionInvoker
@@ -72,7 +74,13 @@ def build_app_context(settings: AppSettings) -> AppContext:
         if settings.backend is BackendMode.SAP and settings.adt.enabled
         else None
     )
-    return AppContext(pool=pool, catalog=catalog, invoker=invoker, adt_client=adt_client)
+    return AppContext(
+        settings=settings,
+        pool=pool,
+        catalog=catalog,
+        invoker=invoker,
+        adt_client=adt_client,
+    )
 
 
 @asynccontextmanager
@@ -115,13 +123,25 @@ to RFC transparently otherwise. You never need to choose a transport or
 handle an "ADT not enabled" error yourself; that's handled internally.
 """
 
+try:
+    _PACKAGE_VERSION = version("pyrfc-mcp")
+except PackageNotFoundError:  # pragma: no cover - only an uninstalled source tree
+    _PACKAGE_VERSION = "0+unknown"
+
 mcp: MCPServer[AppContext] = MCPServer(
-    "sap-rfc-gateway", instructions=_INSTRUCTIONS, lifespan=app_lifespan
+    "sap-rfc-gateway",
+    title="pyrfc-mcp",
+    description="Policy-controlled SAP RFC discovery and execution for MCP clients.",
+    instructions=_INSTRUCTIONS,
+    website_url="https://github.com/yassinbahri/pyrfc-mcp",
+    version=_PACKAGE_VERSION,
+    lifespan=app_lifespan,
 )
 
 # Imported for @mcp.tool() registration side effects.
 from rfc_mcp.mcp import (  # noqa: E402, F401
     tools_discovery,
     tools_execution,
+    tools_health,
     tools_source,
 )

@@ -289,6 +289,7 @@ class AppSettings(BaseSettings):
     discovery_cache_ttl_seconds: float = Field(default=300.0, gt=0)
     structure_resolution_max_depth: int = Field(default=8, ge=1, le=32)
     transaction_ttl_seconds: float = Field(default=300.0, gt=0, le=3600)
+    health_timeout_seconds: float = Field(default=5.0, gt=0, le=60)
 
     # Construct SAP settings lazily so demo mode never requires placeholder
     # hosts, users, or passwords. Explicit nested settings remain useful for

@@ -14,6 +14,9 @@ import time
 from dataclasses import dataclass, field
 from typing import Any
 
+from opentelemetry import trace
+from opentelemetry.trace import Status, StatusCode
+
 from rfc_mcp.discovery.catalog import FunctionCatalog
 from rfc_mcp.execution import transaction
 from rfc_mcp.execution.param_mapper import build_call_kwargs
@@ -27,6 +30,7 @@ from rfc_mcp.sap.connection import ConnectionManager
 from rfc_mcp.sap.exceptions import translate_pyrfc_exception
 
 logger = logging.getLogger("rfc_mcp.execution.invoker")
+tracer = trace.get_tracer("rfc_mcp.execution")
 
 
 class TransactionNotFoundError(ValueError):
@@ -153,19 +157,32 @@ class ExecutionInvoker:
         mode: str,
         transaction_id: str | None = None,
     ) -> Any:
-        try:
-            result = conn.call(function_name, **call_kwargs)
-        except Exception as exc:
-            translated = translate_pyrfc_exception(exc)
-            logger.warning(
-                "CALL FAILED function=%s mode=%s transaction_id=%s error=%s: %s",
-                function_name,
-                mode,
-                transaction_id,
-                type(translated).__name__,
-                translated,
-            )
-            raise translated from exc
+        # Never attach call parameters, result values, SAP addressing, user
+        # names, transaction IDs, or exception messages to telemetry.
+        with tracer.start_as_current_span(
+            "pyrfc_mcp.rfc.call",
+            attributes={
+                "rpc.system": "sap_rfc",
+                "rpc.method": function_name,
+                "pyrfc_mcp.call.mode": mode,
+            },
+            record_exception=False,
+            set_status_on_exception=False,
+        ) as span:
+            try:
+                result = conn.call(function_name, **call_kwargs)
+            except Exception as exc:
+                translated = translate_pyrfc_exception(exc)
+                span.set_attribute("error.type", type(translated).__name__)
+                span.set_status(Status(StatusCode.ERROR))
+                logger.warning(
+                    "CALL FAILED function=%s mode=%s transaction_id=%s error=%s",
+                    function_name,
+                    mode,
+                    transaction_id,
+                    type(translated).__name__,
+                )
+                raise translated from exc
         logger.info(
             "CALL SUCCEEDED function=%s mode=%s transaction_id=%s",
             function_name,
@@ -218,24 +235,34 @@ class ExecutionInvoker:
             if not self._remove_if_current(transaction_id, active):
                 raise TransactionNotFoundError(self._transaction_error(transaction_id))
             reusable = False
-            try:
-                if action == "commit":
-                    result = transaction.commit(active.connection, wait=wait)
-                else:
-                    result = transaction.rollback(active.connection)
-                reusable = True
-            except Exception as exc:
-                translated = translate_pyrfc_exception(exc)
-                logger.warning(
-                    "%s FAILED transaction_id=%s error=%s: %s",
-                    action.upper(),
-                    transaction_id,
-                    type(translated).__name__,
-                    translated,
-                )
-                raise translated from exc
-            finally:
-                self._pool.release(active.connection, reusable=reusable)
+            with tracer.start_as_current_span(
+                "pyrfc_mcp.rfc.transaction",
+                attributes={
+                    "rpc.system": "sap_rfc",
+                    "pyrfc_mcp.transaction.action": action,
+                },
+                record_exception=False,
+                set_status_on_exception=False,
+            ) as span:
+                try:
+                    if action == "commit":
+                        result = transaction.commit(active.connection, wait=wait)
+                    else:
+                        result = transaction.rollback(active.connection)
+                    reusable = True
+                except Exception as exc:
+                    translated = translate_pyrfc_exception(exc)
+                    span.set_attribute("error.type", type(translated).__name__)
+                    span.set_status(Status(StatusCode.ERROR))
+                    logger.warning(
+                        "%s FAILED transaction_id=%s error=%s",
+                        action.upper(),
+                        transaction_id,
+                        type(translated).__name__,
+                    )
+                    raise translated from exc
+                finally:
+                    self._pool.release(active.connection, reusable=reusable)
         logger.info("%s SUCCEEDED transaction_id=%s", action.upper(), transaction_id)
         return to_json_safe(result)
 

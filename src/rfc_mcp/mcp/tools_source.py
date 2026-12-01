@@ -72,11 +72,10 @@ def _read_source(
             return _read_via_adt(app.adt_client, object_type, object_name, function_group), "adt"
         except ADTError as exc:
             logger.warning(
-                "ADT read failed for %s %s (%s: %s), falling back to RFC",
+                "ADT read failed for %s %s (%s), falling back to RFC",
                 object_type,
                 object_name,
                 type(exc).__name__,
-                exc,
             )
     return _read_via_rfc(app.invoker, object_type, object_name, function_group), "rfc"
 

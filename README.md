@@ -1,6 +1,8 @@
 # pyrfc-mcp
 
 [![CI](https://github.com/yassinbahri/pyrfc-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/yassinbahri/pyrfc-mcp/actions/workflows/ci.yml)
+[![PyPI](https://img.shields.io/pypi/v/pyrfc-mcp.svg?logo=pypi&logoColor=white)](https://pypi.org/project/pyrfc-mcp/)
+[![PyPI downloads](https://img.shields.io/pypi/dm/pyrfc-mcp.svg)](https://pypistats.org/packages/pyrfc-mcp)
 [![Python 3.11](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -36,7 +38,9 @@ See [docs/setup.md](docs/setup.md) for the SAP NW RFC SDK + Python 3.11
 prerequisites (required before real SAP calls work) and
 [docs/architecture.md](docs/architecture.md) for the layer overview,
 including the read/write policy model, the generic-table-reader guard, and
-audit logging.
+audit logging. Operators should also read the
+[deployment and credential-rotation guide](docs/deployment.md) before using
+real SAP credentials.
 
 For a real system, install the proprietary SDK prerequisites, then:
 
@@ -68,6 +72,9 @@ automation.
 - `read_abap_source(object_type, object_name, function_group=None)` — one
   tool, no transport choice exposed to the caller; see
   [docs/architecture.md](docs/architecture.md).
+- `sap_rfc_health()` — bounded connectivity check with structured capability
+  flags and redacted failure categories; it never returns raw SAP errors or
+  connection details.
 
 ## ABAP knowledge skill
 
@@ -103,12 +110,17 @@ connection; abandoned transactions expire and roll back automatically.
 - Stdio credentials come from the environment and are never placed in MCP
   tool arguments. Do not expose the server over HTTP without implementing the
   MCP authorization specification and deployment-level rate limiting.
+- `sap_rfc_health` is safe to expose to MCP clients: its result contains only
+  backend/capability flags, latency, and a stable failure category. Configure
+  its upper bound with `RFC_MCP_HEALTH_TIMEOUT_SECONDS`.
 - RFC results are rejected rather than silently truncated when their cumulative
   nested table rows or serialized UTF-8 JSON size exceed
   `RFC_MCP_RESULT_MAX_TABLE_ROWS` or
   `RFC_MCP_RESULT_MAX_SERIALIZED_BYTES`. These limits protect MCP consumers;
   they cannot reduce work already performed inside SAP.
-- See [SECURITY.md](SECURITY.md) for reporting and deployment guidance.
+- See [SECURITY.md](SECURITY.md) for reporting guidance and
+  [docs/deployment.md](docs/deployment.md) for deployment, secret storage,
+  rotation, and rollback procedures.
 
 ## License
 

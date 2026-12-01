@@ -19,15 +19,24 @@ async def test_all_tools_registered():
     from rfc_mcp.mcp.server import mcp
 
     tools = await mcp.list_tools()
-    names = {t.name for t in tools}
-    assert names == {
+    names = [t.name for t in tools]
+    assert names == [
         "search_rfc_functions",
         "get_rfc_function_interface",
         "call_rfc_function",
         "commit_rfc_transaction",
         "rollback_rfc_transaction",
+        "sap_rfc_health",
         "read_abap_source",
-    }
+    ]
+
+
+async def test_all_tools_publish_structured_output_schemas():
+    from rfc_mcp.mcp.server import mcp
+
+    tools = await mcp.list_tools()
+
+    assert all(tool.output_schema for tool in tools)
 
 
 async def test_call_rfc_function_schema_has_expected_fields():
@@ -59,6 +68,7 @@ async def test_tool_annotations_describe_risk():
         "search_rfc_functions",
         "get_rfc_function_interface",
         "read_abap_source",
+        "sap_rfc_health",
     ):
         assert tools[name].annotations.read_only_hint is True
     for name in (
@@ -79,3 +89,17 @@ async def test_read_abap_source_schema_has_expected_fields():
     assert "object_type" in properties
     assert "object_name" in properties
     assert "function_group" in properties
+
+
+async def test_health_tool_has_structured_output_and_safe_annotations():
+    from rfc_mcp.mcp.server import mcp
+
+    tools = await mcp.list_tools()
+    health_tool = next(t for t in tools if t.name == "sap_rfc_health")
+
+    assert health_tool.input_schema["properties"] == {}
+    assert health_tool.output_schema["properties"]["status"]
+    assert health_tool.output_schema["properties"]["capabilities"]
+    assert health_tool.annotations.read_only_hint is True
+    assert health_tool.annotations.destructive_hint is False
+    assert health_tool.annotations.idempotent_hint is True

@@ -32,3 +32,30 @@ class AbapSourceOutput(BaseModel):
     # the best available option automatically (ADT if enabled and
     # reachable, RFC otherwise).
     via: Literal["adt", "rfc"]
+
+
+class HealthCapabilities(BaseModel):
+    discovery: bool = True
+    rfc_calls: bool = True
+    transactions: bool = True
+    abap_source: bool = True
+    adt_source: bool
+    policy_mode: Literal["read_only", "read_write"]
+
+
+class HealthOutput(BaseModel):
+    status: Literal["healthy", "unhealthy"]
+    backend: Literal["demo", "sap"]
+    latency_ms: float
+    capabilities: HealthCapabilities
+    failure_category: (
+        Literal[
+            "authentication",
+            "communication",
+            "timeout",
+            "dependency",
+            "upstream",
+            "unknown",
+        ]
+        | None
+    ) = None
