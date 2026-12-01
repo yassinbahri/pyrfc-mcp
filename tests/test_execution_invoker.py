@@ -135,10 +135,10 @@ def test_call_rejects_invalid_parameters_before_touching_connection():
     assert not conn.calls
 
 
-def test_call_translates_connection_exception_and_discards_connection():
+def test_call_translates_connection_exception_discards_connection_and_redacts_log(caplog):
     conn = FakeConnection(
         responses={"BAPI_TRANSACTION_ROLLBACK": {"RETURN": []}},
-        raises={"BAPI_CUSTOMER_GETDETAIL2": RuntimeError("boom")},
+        raises={"BAPI_CUSTOMER_GETDETAIL2": RuntimeError("secret-host.example.invalid")},
     )
     pool = _FakePool(conn)
     invoker = ExecutionInvoker(pool, _catalog(_interface_caller()), _read_policy())
@@ -147,6 +147,8 @@ def test_call_translates_connection_exception_and_discards_connection():
         invoker.call("BAPI_CUSTOMER_GETDETAIL2", {"CUSTOMERNO": "1"}, "read")
 
     assert pool.releases == [(conn, False)]
+    assert "error=SAPError" in caplog.text
+    assert "secret-host" not in caplog.text
 
 
 def test_write_returns_transaction_id_and_commit_uses_same_connection():

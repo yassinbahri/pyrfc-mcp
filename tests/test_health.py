@@ -4,7 +4,7 @@ import time
 from contextlib import contextmanager
 
 from rfc_mcp.sap.exceptions import SAPLogonError
-from rfc_mcp.sap.health import probe_connectivity
+from rfc_mcp.sap.health import check_connectivity, probe_connectivity
 
 
 class _Connection:
@@ -50,6 +50,13 @@ async def test_probe_connectivity_redacts_provider_error() -> None:
     assert result.ok is False
     assert result.failure_category == "authentication"
     assert "secret-host" not in repr(result)
+
+
+def test_connectivity_diagnostic_redacts_provider_error() -> None:
+    result = check_connectivity(_FailingPool())
+
+    assert result.detail == "SAP rejected the configured identity or authorization."
+    assert "secret-host" not in result.detail
 
 
 async def test_probe_connectivity_is_bounded() -> None:

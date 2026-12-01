@@ -158,12 +158,11 @@ class ExecutionInvoker:
         except Exception as exc:
             translated = translate_pyrfc_exception(exc)
             logger.warning(
-                "CALL FAILED function=%s mode=%s transaction_id=%s error=%s: %s",
+                "CALL FAILED function=%s mode=%s transaction_id=%s error=%s",
                 function_name,
                 mode,
                 transaction_id,
                 type(translated).__name__,
-                translated,
             )
             raise translated from exc
         logger.info(
@@ -227,11 +226,10 @@ class ExecutionInvoker:
             except Exception as exc:
                 translated = translate_pyrfc_exception(exc)
                 logger.warning(
-                    "%s FAILED transaction_id=%s error=%s: %s",
+                    "%s FAILED transaction_id=%s error=%s",
                     action.upper(),
                     transaction_id,
                     type(translated).__name__,
-                    translated,
                 )
                 raise translated from exc
             finally:

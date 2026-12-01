@@ -55,6 +55,17 @@ def _failure_category(exc: SAPError) -> FailureCategory:
     return "unknown"
 
 
+def _safe_failure_detail(category: FailureCategory) -> str:
+    return {
+        "authentication": "SAP rejected the configured identity or authorization.",
+        "communication": "SAP could not be reached over RFC.",
+        "timeout": "No RFC connection became available before the timeout.",
+        "dependency": "The local PyRFC or SAP NW RFC SDK dependency is unavailable.",
+        "upstream": "SAP returned an application or runtime failure during the check.",
+        "unknown": "The RFC connectivity check failed.",
+    }[category]
+
+
 def check_connectivity(pool: ConnectionManager) -> HealthCheckResult:
     """Acquire a connection and ping it. Does not raise — failures are
     reported in the result so callers (smoke tests, health tools) can
@@ -66,7 +77,12 @@ def check_connectivity(pool: ConnectionManager) -> HealthCheckResult:
             conn.ping()
         return HealthCheckResult(ok=True, detail="Connected and ping succeeded.")
     except SAPError as exc:
-        return HealthCheckResult(ok=False, detail=f"{type(exc).__name__}: {exc}", exc=exc)
+        category = _failure_category(exc)
+        return HealthCheckResult(
+            ok=False,
+            detail=_safe_failure_detail(category),
+            exc=exc,
+        )
 
 
 async def probe_connectivity(
