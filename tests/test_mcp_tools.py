@@ -19,16 +19,24 @@ async def test_all_tools_registered():
     from rfc_mcp.mcp.server import mcp
 
     tools = await mcp.list_tools()
-    names = {t.name for t in tools}
-    assert names == {
+    names = [t.name for t in tools]
+    assert names == [
         "search_rfc_functions",
         "get_rfc_function_interface",
         "call_rfc_function",
         "commit_rfc_transaction",
         "rollback_rfc_transaction",
-        "read_abap_source",
         "sap_rfc_health",
-    }
+        "read_abap_source",
+    ]
+
+
+async def test_all_tools_publish_structured_output_schemas():
+    from rfc_mcp.mcp.server import mcp
+
+    tools = await mcp.list_tools()
+
+    assert all(tool.output_schema for tool in tools)
 
 
 async def test_call_rfc_function_schema_has_expected_fields():

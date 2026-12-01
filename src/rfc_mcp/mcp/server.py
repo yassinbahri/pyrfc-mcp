@@ -12,6 +12,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from dataclasses import dataclass
+from importlib.metadata import PackageNotFoundError, version
 
 import anyio
 from mcp.server.mcpserver import MCPServer
@@ -122,8 +123,19 @@ to RFC transparently otherwise. You never need to choose a transport or
 handle an "ADT not enabled" error yourself; that's handled internally.
 """
 
+try:
+    _PACKAGE_VERSION = version("pyrfc-mcp")
+except PackageNotFoundError:  # pragma: no cover - only an uninstalled source tree
+    _PACKAGE_VERSION = "0+unknown"
+
 mcp: MCPServer[AppContext] = MCPServer(
-    "sap-rfc-gateway", instructions=_INSTRUCTIONS, lifespan=app_lifespan
+    "sap-rfc-gateway",
+    title="pyrfc-mcp",
+    description="Policy-controlled SAP RFC discovery and execution for MCP clients.",
+    instructions=_INSTRUCTIONS,
+    website_url="https://github.com/yassinbahri/pyrfc-mcp",
+    version=_PACKAGE_VERSION,
+    lifespan=app_lifespan,
 )
 
 # Imported for @mcp.tool() registration side effects.
