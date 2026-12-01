@@ -29,6 +29,7 @@ from rfc_mcp.sap.connection import ConnectionManager, ConnectionPool, PooledCall
 
 @dataclass
 class AppContext:
+    settings: AppSettings
     pool: ConnectionManager
     catalog: FunctionCatalog
     invoker: ExecutionInvoker
@@ -72,7 +73,13 @@ def build_app_context(settings: AppSettings) -> AppContext:
         if settings.backend is BackendMode.SAP and settings.adt.enabled
         else None
     )
-    return AppContext(pool=pool, catalog=catalog, invoker=invoker, adt_client=adt_client)
+    return AppContext(
+        settings=settings,
+        pool=pool,
+        catalog=catalog,
+        invoker=invoker,
+        adt_client=adt_client,
+    )
 
 
 @asynccontextmanager
@@ -123,5 +130,6 @@ mcp: MCPServer[AppContext] = MCPServer(
 from rfc_mcp.mcp import (  # noqa: E402, F401
     tools_discovery,
     tools_execution,
+    tools_health,
     tools_source,
 )
