@@ -47,6 +47,28 @@ class _FakePool:
             self.release(conn, reusable=reusable)
 
 
+class _RecordingSpan:
+    def __init__(self) -> None:
+        self.attributes: dict[str, str] = {}
+
+    def set_attribute(self, name: str, value: str) -> None:
+        self.attributes[name] = value
+
+    def set_status(self, status) -> None:
+        return None
+
+
+class _RecordingTracer:
+    def __init__(self) -> None:
+        self.started: list[tuple[str, dict[str, object], _RecordingSpan]] = []
+
+    @contextmanager
+    def start_as_current_span(self, name: str, **kwargs):
+        span = _RecordingSpan()
+        self.started.append((name, kwargs, span))
+        yield span
+
+
 def _catalog(caller: FakeConnection) -> FunctionCatalog:
     return FunctionCatalog(caller)
 
@@ -87,6 +109,24 @@ def test_read_call_success_transforms_result():
     result = invoker.call("BAPI_CUSTOMER_GETDETAIL2", {"CUSTOMERNO": "1"}, "read")
 
     assert result == {"CUSTOMERDETAIL": {"CUSTOMER": "1"}}
+
+
+def test_rfc_span_excludes_business_values_and_connection_details(monkeypatch):
+    recording_tracer = _RecordingTracer()
+    monkeypatch.setattr(invoker_module, "tracer", recording_tracer)
+    conn = _business_connection()
+    invoker = ExecutionInvoker(_FakePool(conn), _catalog(_interface_caller()), _read_policy())
+
+    invoker.call("BAPI_CUSTOMER_GETDETAIL2", {"CUSTOMERNO": "sensitive-customer"}, "read")
+
+    name, kwargs, _ = recording_tracer.started[-1]
+    assert name == "pyrfc_mcp.rfc.call"
+    assert kwargs["attributes"] == {
+        "rpc.system": "sap_rfc",
+        "rpc.method": "BAPI_CUSTOMER_GETDETAIL2",
+        "pyrfc_mcp.call.mode": "read",
+    }
+    assert "sensitive-customer" not in repr(recording_tracer.started)
 
 
 def test_read_call_blocks_oversized_result_without_logging_business_values(caplog):

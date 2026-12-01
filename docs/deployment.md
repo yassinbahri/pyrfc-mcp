@@ -52,6 +52,13 @@ The server logs policy decisions and function names, not connection secrets.
 Keep application logs access-controlled anyway because business function
 names and operational timing can still be sensitive.
 
+The RFC boundary also emits OpenTelemetry API spans when the host application
+configures an OpenTelemetry SDK/exporter. No exporter is enabled by this
+package. Spans contain the operation, RFC function name, read/write mode,
+transaction action, and stable error type only. They never contain call
+parameters, response values, transaction IDs, SAP addresses, usernames,
+credentials, or exception messages.
+
 ## MCP client configuration
 
 Use the repository's `.mcp.json.example` as a shape reference, but inject
